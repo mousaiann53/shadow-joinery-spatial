@@ -34,8 +34,18 @@ android {
 }
 
 dependencies {
-    // The game core is pure Kotlin with no Android dependencies; only the
-    // unit tests need JUnit. PICO Spatial SDK artifacts join here when the
-    // in-headset scene lands.
+    // PICO Spatial SDK 6.2.8 (PICO OS 6), resolved through its BOM from the
+    // Volcengine Maven repository declared in settings.gradle.kts. The
+    // spatial scene binds SpatialLayout windows (passthrough courtyard +
+    // codex) and ray/hand lamp dragging to these artifacts; the pure-Kotlin
+    // core stays dependency-free and JVM-testable.
+    implementation(platform("com.pico.spatial:bom:6.2.8"))
+    implementation("com.pico.spatial.core:core")
+    implementation("com.pico.spatial.ui:platform")
+    implementation("com.pico.spatial.ui:foundation")
+    implementation("com.pico.spatial.ui:design")
+    implementation("com.pico.spatial.sense:sense")
+    implementation("com.pico.spatial.tracking:tracking")
+
     testImplementation("junit:junit:4.13.2")
 }

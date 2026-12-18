@@ -15,6 +15,10 @@ import com.mousai.shadowjoinery.core.solvingLampPosition
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import com.mousai.shadowjoinery.spatial.Codex
+import com.mousai.shadowjoinery.spatial.LampInput
+import com.mousai.shadowjoinery.spatial.RayDragLampController
+import com.mousai.shadowjoinery.spatial.SliderFineControl
 import org.junit.Test
 
 class ShadowAlignmentTest {
@@ -133,5 +137,36 @@ class ShadowAlignmentTest {
         // Selecting a shadow in a locked chapter is a no-op.
         val lockedShadow = Levels.chapter(2).shadows.first().building.id
         assertEquals(state.activeShadowId, state.selectShadow(lockedShadow).activeShadowId)
+    }
+
+    @Test
+    fun `ray drag grabs lamp only within grab radius`() {
+        val state = GameState()
+        val controller = RayDragLampController()
+        assertFalse(controller.grab(state, Vec2(5.0, 5.0), LampInput.RAY_DRAG))
+        assertTrue(controller.grab(state, state.lamp.position, LampInput.HAND_DRAG))
+        val moved = controller.dragTo(state, Vec2(1.0, 1.0))
+        assertEquals(1.0, moved.lamp.position.x, 1e-9)
+        controller.release()
+        assertEquals(moved, controller.dragTo(moved, Vec2(2.0, 2.0)))
+    }
+
+    @Test
+    fun `slider fine control nudges and clamps`() {
+        val state = GameState()
+        val nudged = SliderFineControl.nudge(state, 2, -1)
+        assertEquals(state.lamp.position.x + 2 * SliderFineControl.STEP_METRES,
+            nudged.lamp.position.x, 1e-9)
+        val clamped = SliderFineControl.setFromSliders(state, 2.0, -1.0)
+        assertEquals(6.0, clamped.lamp.position.x, 1e-9)
+        assertEquals(-6.0, clamped.lamp.position.z, 1e-9)
+    }
+
+    @Test
+    fun `codex lists four chapters and twelve shadows`() {
+        val sections = Codex.sections(GameState())
+        assertEquals(4, sections.size)
+        assertEquals(12, sections.sumOf { it.totalCount })
+        assertTrue(sections.first().unlocked)
     }
 }

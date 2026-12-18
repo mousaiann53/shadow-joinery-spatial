@@ -100,3 +100,74 @@ object SpatialLayout {
             }
         }
 }
+
+/**
+ * Passthrough background window: the real room shows through behind the
+ * floating courtyard. In-headset this maps to a PICO Spatial SDK mixed
+ * stage with passthrough enabled; the courtyard and codex windows anchor
+ * inside it. [opacity] is how much virtual tint sits over the room feed —
+ * kept low so the player's own walls/floor read as the shadow surface.
+ */
+data class PassthroughBackground(
+    val enabled: Boolean = true,
+    val opacity: Double = 0.15,
+    val roomScale: Boolean = true,
+) {
+    init { require(opacity in 0.0..1.0) { "passthrough opacity must be 0..1" } }
+}
+
+/** Input source currently moving the lamp. */
+enum class LampInput { RAY_DRAG, HAND_DRAG, SLIDER_FINE_CONTROL }
+
+/**
+ * Ray/hand lamp dragging: the player points a controller ray (or pinches
+ * with hand tracking) at the lamp and drags it around the courtyard.
+ * [grab] starts a drag only when the ray hit lands near the lamp;
+ * [dragTo] converts the ray's courtyard-plane hit into a lamp move through
+ * the same clamped [GameState.moveLampTo] the 2D preview uses, so shadow
+ * alignment scoring is identical in-headset and on the flat preview.
+ */
+class RayDragLampController(private val grabRadiusMetres: Double = 0.8) {
+    var activeInput: LampInput? = null
+        private set
+
+    fun grab(state: GameState, rayHit: com.mousai.shadowjoinery.core.Vec2, input: LampInput): Boolean {
+        if (input == LampInput.SLIDER_FINE_CONTROL) return false
+        val grabbed = rayHit.distanceTo(state.lamp.position) <= grabRadiusMetres
+        activeInput = if (grabbed) input else null
+        return grabbed
+    }
+
+    fun dragTo(state: GameState, rayHit: com.mousai.shadowjoinery.core.Vec2): GameState =
+        if (activeInput == null) state else state.moveLampTo(rayHit)
+
+    fun release() { activeInput = null }
+}
+
+/**
+ * Slider fine-control fallback for the simulator: when hand tracking or
+ * ray input is unsteady, two sliders nudge the lamp in small steps along
+ * the courtyard X/Z axes. [nudge] applies one slider step; [setFromSliders]
+ * maps absolute slider positions (0..1) onto the lamp bounds.
+ */
+object SliderFineControl {
+    const val STEP_METRES = 0.05
+
+    fun nudge(state: GameState, dxSteps: Int, dzSteps: Int): GameState =
+        state.moveLampTo(
+            com.mousai.shadowjoinery.core.Vec2(
+                state.lamp.position.x + dxSteps * STEP_METRES,
+                state.lamp.position.z + dzSteps * STEP_METRES,
+            ),
+        )
+
+    fun setFromSliders(state: GameState, xFraction: Double, zFraction: Double): GameState {
+        val bound = com.mousai.shadowjoinery.core.LAMP_BOUND
+        return state.moveLampTo(
+            com.mousai.shadowjoinery.core.Vec2(
+                (xFraction.coerceIn(0.0, 1.0) * 2 - 1) * bound,
+                (zFraction.coerceIn(0.0, 1.0) * 2 - 1) * bound,
+            ),
+        )
+    }
+}

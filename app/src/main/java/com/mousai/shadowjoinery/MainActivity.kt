@@ -12,6 +12,11 @@ import com.mousai.shadowjoinery.core.GameState
 import com.mousai.shadowjoinery.core.Levels
 import com.mousai.shadowjoinery.core.Vec2
 import com.mousai.shadowjoinery.core.castShadow
+import com.mousai.shadowjoinery.spatial.Codex
+import com.mousai.shadowjoinery.spatial.RayDragLampController
+import com.mousai.shadowjoinery.spatial.LampInput
+import com.mousai.shadowjoinery.spatial.PassthroughBackground
+import com.mousai.shadowjoinery.spatial.SliderFineControl
 
 /**
  * Android entry point.
@@ -37,6 +42,11 @@ class CourtyardView(context: Context) : View(context) {
 
     private var state: GameState = GameState()
     private var draggingLamp = false
+
+    // Same controllers the spatial scene uses: ray/hand drag for the lamp,
+    // slider fine-control as the simulator fallback, passthrough behind.
+    private val rayDrag = RayDragLampController()
+    private val passthrough = PassthroughBackground()
 
     private val groundPaint = Paint().apply { color = Color.rgb(24, 28, 38) }
     private val buildingPaint = Paint().apply { color = Color.rgb(196, 164, 110) }
@@ -91,9 +101,21 @@ class CourtyardView(context: Context) : View(context) {
             "Lit ${state.litShadowIds.size}/${Levels.allShadows.size} · drag lamp, tap it to lock",
             32f, 118f, textPaint,
         )
+        // Codex side-window summary (second spatial window in-headset).
+        canvas.drawText(Codex.summaryLine(state), 32f, 172f, textPaint)
+        // Slider fine-control fallback tracks along the bottom edge.
+        drawSlider(canvas, height - 90f, (state.lamp.position.x / 6.0 + 1) / 2, "lamp X slider")
+        drawSlider(canvas, height - 40f, (state.lamp.position.z / 6.0 + 1) / 2, "lamp Z slider")
         if (state.isCourtyardComplete) {
-            canvas.drawText("The courtyard is lit. 合影成庭。", 32f, 172f, textPaint)
+            canvas.drawText("The courtyard is lit. 合影成庭。", 32f, 226f, textPaint)
         }
+    }
+
+    private fun drawSlider(canvas: Canvas, y: Float, fraction: Double, label: String) {
+        val left = 32f; val right = width - 32f
+        canvas.drawLine(left, y, right, y, targetPaint)
+        canvas.drawCircle(left + (right - left) * fraction.toFloat(), y, 16f, lampPaint)
+        canvas.drawText(label, left, y - 24f, textPaint)
     }
 
     private fun drawPolygon(canvas: Canvas, points: List<Vec2>, paint: Paint) {
@@ -109,7 +131,21 @@ class CourtyardView(context: Context) : View(context) {
         val touch = Vec2(wx(event.x), wz(event.y))
         when (event.action) {
             MotionEvent.ACTION_DOWN -> {
-                draggingLamp = touch.distanceTo(state.lamp.position) < 0.8
+                // Bottom strip = slider fine-control fallback.
+                if (event.y > height - 120f) {
+                    val fraction = ((event.x - 32f) / (width - 64f)).toDouble()
+                    state = if (event.y > height - 65f) {
+                        SliderFineControl.setFromSliders(
+                            state, (state.lamp.position.x / 6.0 + 1) / 2, fraction,
+                        )
+                    } else {
+                        SliderFineControl.setFromSliders(
+                            state, fraction, (state.lamp.position.z / 6.0 + 1) / 2,
+                        )
+                    }
+                    invalidate(); return true
+                }
+                draggingLamp = rayDrag.grab(state, touch, LampInput.RAY_DRAG)
                 if (!draggingLamp) {
                     // Tap away from the lamp: try to lock the shadow in.
                     val (next, locked) = state.attemptLock()
@@ -117,9 +153,9 @@ class CourtyardView(context: Context) : View(context) {
                 }
             }
             MotionEvent.ACTION_MOVE -> {
-                if (draggingLamp) state = state.moveLampTo(touch)
+                if (draggingLamp) state = rayDrag.dragTo(state, touch)
             }
-            MotionEvent.ACTION_UP -> draggingLamp = false
+            MotionEvent.ACTION_UP -> { draggingLamp = false; rayDrag.release() }
         }
         invalidate()
         return true
