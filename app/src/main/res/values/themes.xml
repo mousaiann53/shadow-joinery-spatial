@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!--
+      Theme referenced by the launch activity, as in the PICO Spatial SDK
+      DefaultWindowContainer documentation (@style/Theme.SpatialApp).
+      The style is not shipped inside the SDK 6.2.8 AARs, so the app
+      defines it here, based on the platform Material theme with no
+      action bar; spatial window material/background is provided by
+      PICO OS and PicoTheme in the Compose content.
+    -->
+    <style name="Theme.SpatialApp" parent="android:Theme.Material.NoActionBar" />
+
+</resources>

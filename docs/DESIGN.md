@@ -55,17 +55,22 @@ move farther from the lamp's start.
   is solvable by construction — the tests prove it for all twelve.
 - **Spatial layout model** (`spatial/`): platform-neutral window placement
   (distance/azimuth/elevation/size in metres and degrees) plus codex
-  contents derived from game state. The PICO Spatial SDK binding translates
-  these into SDK window anchors.
-- **Android shell**: `MainActivity` currently renders a top-down 2D preview
-  driven by the same core, so gameplay can be tuned before the in-headset
-  scene exists. The spatial scene replaces the preview, not the logic.
+  contents derived from game state.
+- **PICO Spatial SDK shell** (`platform/` + `ui/`): `SpatialApplication`
+  calls `launch(::mainApp)`, declaring the courtyard
+  `DefaultWindowContainer` and the codex `WindowContainer`;
+  `LaunchActivity` extends `SpatialLaunchActivity`. Both windows render
+  the shared game state with PICO design components and drive the same
+  core (lamp sliders/nudges, lock, codex selection). Translating the
+  layout model's metre/degree anchors into SDK placement comes with the
+  3D scene.
 
 ## Roadmap to submission (deadline 2027-02-02)
 
-1. ✅ Core logic, level data, tests, layout model, 2D preview shell
-2. PICO CLI + simulator: official Android sample building and running
-3. Spatial SDK scene: passthrough, courtyard + codex windows, ray-drag lamp
+1. ✅ Core logic, level data, tests, layout model
+2. ✅ Spatial SDK windows: courtyard + codex WindowContainers in code
+   (emulator run still pending — macOS/Windows host)
+3. Spatial SDK scene: passthrough Stage, 3D courtyard, ray-drag lamp
 4. 3D courtyard models, real shadow rendering matched to core maths, sound
 5. Polish: chapter-complete lighting sequence, hints, comfort options
 6. APK release, demo video (simulator capture incl. agentic build workflow),

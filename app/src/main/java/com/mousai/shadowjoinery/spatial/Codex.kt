@@ -7,9 +7,8 @@ import com.mousai.shadowjoinery.core.Levels
  * Codex side-window content: the second spatial window next to the
  * courtyard. It lists every chapter and shadow, marks lit/active ones,
  * shows the active shadow's alignment progress, and lets the player tap a
- * shadow in an unlocked chapter to make it active. The 2D preview renders
- * the same lines so the multi-window split is visible before the in-headset
- * binding lands.
+ * shadow in an unlocked chapter to make it active. Rendered by the codex
+ * WindowContainer in `ui/CodexWindow.kt`.
  */
 object Codex {
 

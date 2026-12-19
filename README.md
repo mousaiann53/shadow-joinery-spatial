@@ -26,17 +26,31 @@ period, designed around spatial interaction from the ground up.
 
 ## Spatial features
 
-- **Passthrough background** — the courtyard model floats in the player's
-  real room instead of a closed virtual scene.
-- **Multi-window layout** — the courtyard occupies the central window; a side
-  window carries the chapter/codex view (which shadows are lit, target
-  outlines, hints). See `spatial/SpatialLayout.kt` for the window model.
-- **Ray-drag lamp input** — the core verb is moving a light source in space
-  and watching shadows respond, an interaction that only makes sense in XR.
+- **Multi-window layout** — built on the PICO Spatial SDK: the courtyard is
+  the default WindowContainer (id `Main`, 1600×900), and a second planar
+  WindowContainer (id `codex`) carries the chapter/codex view (which
+  shadows are lit, the active shadow, hints). Both windows share one game
+  state, so selecting a shadow in the codex retargets the courtyard
+  immediately. See `platform/SpatialApplication.kt` for the SDK DSL
+  declarations and `spatial/SpatialLayout.kt` for the layout model.
+- **Lamp controls in the spatial window** — PICO design sliders and nudge
+  buttons move the lamp (X/Z/height) through the same core logic the unit
+  tests cover, with a lock button to light the aligned shadow.
+- **Passthrough background** (planned with the 3D scene) — the courtyard
+  model will float in the player's real room instead of a closed virtual
+  scene. The passthrough/ray-drag models live in `spatial/`; binding them
+  to a 3D Stage is the next scene milestone.
+- **Ray-drag lamp input** (planned) — the core verb is moving a light
+  source in space and watching shadows respond, an interaction that only
+  makes sense in XR. The drag controller (`RayDragLampController`) already
+  drives the same clamped core moves as the sliders.
 
 ## Tech
 
-- **Kotlin / Android**, targeting the **PICO Spatial SDK** on PICO OS.
+- **Kotlin / Android**, built with the **PICO Spatial SDK 6.2.8** on PICO OS:
+  `Application.launch` + `DefaultWindowContainer`/`WindowContainer` DSL,
+  `SpatialLaunchActivity`, and PICO design components (`PicoTheme`, `Text`,
+  `Button`, `Slider`) in Compose.
 - Pure-Kotlin game core (`core/` package) with no Android dependencies:
   shadow projection, alignment scoring, level data, and chapter progression.
   The core is unit-tested on the JVM.
@@ -51,20 +65,24 @@ Early development, simulator-first. What exists today:
   (`ShadowAlignment.kt`, `ShadowAlignmentTest.kt`)
 - ✅ Level data for all 4 chapters / 12 shadows (`Levels.kt`)
 - ✅ Chapter progression state machine (`GameState.kt`)
-- ✅ Multi-window layout model (`SpatialLayout.kt`)
-- ✅ Android app skeleton (`MainActivity`) rendering a 2D courtyard preview
-  with a draggable lamp, driven by the same core logic
-- ✅ PICO Spatial SDK 6.2.8 wired into Gradle (BOM + core/ui/sense/tracking
-  from the Volcengine Maven repository in `settings.gradle.kts`)
-- ✅ Passthrough background model, ray/hand lamp-drag controller, slider
-  fine-control fallback, and codex side-window content (`spatial/` package),
-  all driving the same core logic in the 2D preview
-- 🚧 In-headset scene binding via the PICO CLI/template toolchain
-  (macOS/Windows host + PICO Emulator; see
-  https://picospaceprogram.com/setup/native-kotlin.md)
-- 🚧 3D courtyard models, lighting, sound
+- ✅ PICO Spatial SDK 6.2.8 used in code, not just declared in Gradle:
+  `SpatialApplication` calls `launch(::mainApp)`, which declares the
+  courtyard `DefaultWindowContainer` and the codex `WindowContainer`;
+  `LaunchActivity` extends `SpatialLaunchActivity` with the SDK manifest
+  configuration (`@style/Theme.SpatialApp`, windowcontainer meta-data);
+  both windows render live game state with PICO design components and
+  drive the core (lamp sliders/nudges, lock, codex selection)
+- ✅ Multi-window layout model, passthrough background model, ray/hand
+  lamp-drag controller, slider fine-control fallback, and codex content
+  (`spatial/` package)
+- 🚧 PICO Emulator verification (macOS/Windows host + PICO Emulator; see
+  https://picospaceprogram.com/setup/native-kotlin.md) — the spatial
+  windows have not yet been run in the emulator
+- 🚧 3D courtyard scene: passthrough Stage, models, real shadow rendering,
+  ray/hand lamp dragging, sound
 
-No APK has been published yet; the first simulator build is the next milestone.
+No APK has been published yet; building and running in the PICO Emulator
+is the next milestone.
 
 ## Build & run
 
@@ -85,7 +103,13 @@ Android dependencies and can also be compiled and tested with plain `kotlinc`.
 
 ```
 app/src/main/java/com/mousai/shadowjoinery/
-  MainActivity.kt          Android entry point, 2D courtyard preview
+  platform/
+    SpatialApplication.kt  Application.launch(::mainApp); declares the
+                           courtyard + codex WindowContainers; shared state
+    LaunchActivity.kt      extends SpatialLaunchActivity (default window)
+  ui/
+    CourtyardWindow.kt     courtyard window: score, lamp sliders, lock
+    CodexWindow.kt         codex window: chapters, shadow selection
   core/
     ShadowAlignment.kt     lamp -> shadow projection, alignment scoring
     Levels.kt              4 chapters, 12 shadows, target outlines

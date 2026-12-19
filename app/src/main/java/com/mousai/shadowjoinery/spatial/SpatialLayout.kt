@@ -14,8 +14,11 @@ import com.mousai.shadowjoinery.core.Levels
  *    ones are lit, the active target outline, and hints.
  *
  * This file models the layout in platform-neutral terms (metres, degrees)
- * so the arrangement logic is testable now; the PICO Spatial SDK binding
- * will translate [SpatialWindow] values into SDK window anchors.
+ * so the arrangement logic is testable. The PICO Spatial SDK binding in
+ * `platform/SpatialApplication.kt` declares the two windows with the SDK
+ * DSL (DefaultWindowContainer for the courtyard, WindowContainer id
+ * "codex" for the codex); translating these metre/degree anchors into
+ * SDK placement is still to come with the 3D scene.
  */
 
 /** Role of a spatial window in the scene. */
@@ -80,6 +83,7 @@ object SpatialLayout {
     /** One codex row: what the side window shows for a single shadow. */
     data class CodexEntry(
         val chapterTitle: String,
+        val shadowId: String,
         val shadowName: String,
         val lit: Boolean,
         val active: Boolean,
@@ -92,6 +96,7 @@ object SpatialLayout {
             chapter.shadows.map { shadow ->
                 CodexEntry(
                     chapterTitle = chapter.title,
+                    shadowId = shadow.building.id,
                     shadowName = shadow.building.name,
                     lit = shadow.building.id in state.litShadowIds,
                     active = shadow.building.id == state.activeShadowId,
